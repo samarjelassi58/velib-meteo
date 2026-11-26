@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vélib’ × météo — Tableau de bord SQL</title>
+<style>
+:root{--ink:#142c39;--muted:#607681;--teal:#007c72;--line:#dce8e5;--orange:#db704c}
+*{box-sizing:border-box}body{margin:0;background:#f2f7f5;color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1220px;margin:auto;padding:36px 24px 60px}header{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:26px}.eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:var(--teal)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:7px 0}h2{font-size:21px;margin:4px 0 7px}p{color:var(--muted);margin:0 0 14px}a{color:var(--teal)}.date{font-size:13px}.flow{background:#dff1eb;border-radius:12px;padding:14px 18px;margin-bottom:22px;color:#24564e}.flow strong{color:#006d61}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}.card,.panel{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 22px #193c3210}.card{padding:17px 20px}.card span{color:var(--muted);font-size:13px}.card strong{display:block;font-size:30px;color:var(--teal)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.panel{padding:22px;margin-bottom:18px;min-width:0}.panel p{font-size:13px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px;border-bottom:1px solid #edf2f0;text-align:left;white-space:nowrap}thead th{color:var(--muted);font-weight:600}
+.bars{list-style:none;padding:0;margin:16px 0}.bars li{margin:0 0 11px;font-size:13px}.bars li>div:first-child{display:flex;justify-content:space-between;gap:12px}.track{height:8px;background:#edf2f0;border-radius:8px;margin-top:5px;overflow:hidden}.track span{display:block;height:100%;background:var(--orange);border-radius:8px}.fill .track span{background:var(--teal)}
+details{margin-top:15px;font-size:13px}summary{cursor:pointer;color:var(--teal);font-weight:700}pre{overflow-x:auto;padding:14px;background:#142c39;color:#e3f5ef;border-radius:10px;font-size:12px}.note{background:#e8f4f1;border-radius:10px;padding:13px 15px;margin-top:15px;color:#395b59;font-size:13px}.empty,footer{color:var(--muted);font-size:13px}
+.guided-form{display:flex;align-items:end;gap:14px;flex-wrap:wrap}.guided-form label{display:grid;gap:5px;font-weight:600;flex:1 1 220px}select,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #b9cfca}select{background:white;min-width:0;width:100%}button{background:var(--teal);color:white;border-color:var(--teal);font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.answer{margin-top:18px;padding:15px;background:#e8f4f1;border-radius:10px}.answer strong{font-size:24px;color:var(--teal)}.answer p{margin:0}.answer pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.map-frame{width:100%;height:500px;border:1px solid var(--line);border-radius:12px;display:block}.map-legend{display:flex;gap:10px 20px;flex-wrap:wrap;margin:15px 0;color:var(--ink);font-size:13px}.map-legend span{display:flex;align-items:center;gap:7px}.map-legend i{display:inline-block;width:12px;height:12px;border-radius:50%}.map-link{display:inline-block;margin-top:12px;font-weight:700}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:500px){main{padding:22px 14px}.card strong{font-size:24px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="eyebrow">Mission SQL · Python → SQLite → visualisation</div>
+<h1>Vélib’ × météo</h1><p>Une lecture visuelle des trois questions métier du projet.</p></div>
+<div class="date">Dates Vélib’ : 2021-02-21T19:09:18+00:00 → 2026-11-06T09:47:49+00:00<br>
+Dates météo : 2026-11-02T13:00:00Z → 2026-11-06T14:00:00Z</div></header>
+<div class="flow"><strong>Le SQL au cœur du projet</strong> · Les CSV nettoyés sont chargés dans SQLite ; les trois requêtes métier sont exécutées pour produire cette page. Dépliez chaque requête pour voir son SQL.</div>
+<section class="cards" aria-label="Chiffres clés des stations installées">
+<div class="card"><span>Stations installées</span><strong>1517</strong></div>
+<div class="card"><span>Stations sans vélo</span><strong>144</strong></div>
+<div class="card"><span>Vélos disponibles</span><strong>19167</strong></div>
+<div class="card"><span>Capacité totale</span><strong>49817</strong></div>
+</section>
+<section class="panel"><div class="eyebrow">Carte interactive · Disponibilité</div><h2>Les stations en un coup d’œil</h2>
+<p>Zoomez ou déplacez la carte, puis cliquez sur une station pour voir son nom, ses vélos disponibles et ses bornes libres.</p>
+<div class="map-legend" aria-label="Légende des couleurs">
+<span><i style="background:#d7191c"></i>Vide : 0 vélo</span>
+<span><i style="background:#fdae61"></i>Faible : moins de 25 %</span>
+<span><i style="background:#a6d96a"></i>Moyen : de 25 à moins de 60 %</span>
+<span><i style="background:#1a9641"></i>Bien fourni : 60 % ou plus</span>
+</div>
+<iframe class="map-frame" src="velib_map.html" title="Carte interactive des stations Vélib’" loading="lazy"></iframe>
+<a class="map-link" href="velib_map.html" target="_blank" rel="noopener">Ouvrir la carte en grand ↗</a>
+<div class="note">La carte nécessite le fichier velib_map.html à côté de cette page et une connexion Internet pour le fond et Leaflet. Elle utilise le dernier fichier Vélib’ brut disponible lors de sa génération ; ses données peuvent donc différer de celles de la base SQL du dashboard. Pour l’actualiser, lancez <code>python scripts/make_map.py</code>.</div>
+</section>
+<div class="grid">
+<section class="panel"><div class="eyebrow">Requête SQL 01 · Disponibilité</div><h2>Communes avec le plus de stations vides</h2>
+<p>Les 10 communes ayant le plus de stations installées sans vélo.</p>
+<ul class="bars"><li><div><span>Paris</span><strong>96 vides</strong></div><div class="track"><span style="width:100.00%"></span></div></li><li><div><span>Montreuil</span><strong>5 vides</strong></div><div class="track"><span style="width:5.21%"></span></div></li><li><div><span>Rueil-Malmaison</span><strong>4 vides</strong></div><div class="track"><span style="width:4.17%"></span></div></li><li><div><span>Villejuif</span><strong>4 vides</strong></div><div class="track"><span style="width:4.17%"></span></div></li><li><div><span>Vanves</span><strong>3 vides</strong></div><div class="track"><span style="width:3.12%"></span></div></li><li><div><span>Garches</span><strong>2 vides</strong></div><div class="track"><span style="width:2.08%"></span></div></li><li><div><span>Châtillon</span><strong>2 vides</strong></div><div class="track"><span style="width:2.08%"></span></div></li><li><div><span>Fontenay-sous-Bois</span><strong>2 vides</strong></div><div class="track"><span style="width:2.08%"></span></div></li><li><div><span>Montrouge</span><strong>2 vides</strong></div><div class="track"><span style="width:2.08%"></span></div></li><li><div><span>Clamart</span><strong>1 vides</strong></div><div class="track"><span style="width:1.04%"></span></div></li></ul>
+<div class="scroll"><table><thead><tr><th scope="col">Commune</th><th scope="col">Stations</th><th scope="col">Vides</th><th scope="col">Vides (%)</th></tr></thead><tbody><tr><td>Paris</td><td>995</td><td>96</td><td>9,6</td></tr><tr><td>Montreuil</td><td>23</td><td>5</td><td>21,7</td></tr><tr><td>Rueil-Malmaison</td><td>10</td><td>4</td><td>40,0</td></tr><tr><td>Villejuif</td><td>11</td><td>4</td><td>36,4</td></tr><tr><td>Vanves</td><td>7</td><td>3</td><td>42,9</td></tr><tr><td>Garches</td><td>5</td><td>2</td><td>40,0</td></tr><tr><td>Châtillon</td><td>6</td><td>2</td><td>33,3</td></tr><tr><td>Fontenay-sous-Bois</td><td>12</td><td>2</td><td>16,7</td></tr><tr><td>Montrouge</td><td>13</td><td>2</td><td>15,4</td></tr><tr><td>Clamart</td><td>3</td><td>1</td><td>33,3</td></tr></tbody></table></div>
+<details><summary>Voir la requête SQL</summary><pre><code>SELECT nom_arrondissement_communes AS commune,
+       COUNT(*)                                            AS nb_stations,
+       SUM(CASE WHEN numbikesavailable = 0 THEN 1 ELSE 0 END) AS nb_vides,
+       ROUND(100.0 * SUM(CASE WHEN numbikesavailable = 0 THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct_vides
+FROM velib_stations
+WHERE is_installed = 1
+GROUP BY nom_arrondissement_communes
+ORDER BY nb_vides DESC, pct_vides DESC
+LIMIT 10;</code></pre></details></section>
+<section class="panel fill"><div class="eyebrow">Requête SQL 02 · Remplissage</div><h2>Taux de remplissage par commune (communes de 5 stations ou plus)</h2>
+<p>Les 10 communes les moins remplies parmi celles ayant au moins 5 stations installées de capacité positive. Le taux est le total des vélos divisé par la capacité totale.</p>
+<ul class="bars"><li><div><span>Garches</span><strong>5,3 %</strong></div><div class="track"><span style="width:5.30%"></span></div></li><li><div><span>Bagnolet</span><strong>5,6 %</strong></div><div class="track"><span style="width:5.60%"></span></div></li><li><div><span>Villejuif</span><strong>6,3 %</strong></div><div class="track"><span style="width:6.30%"></span></div></li><li><div><span>Châtillon</span><strong>6,8 %</strong></div><div class="track"><span style="width:6.80%"></span></div></li><li><div><span>Bagneux</span><strong>11,5 %</strong></div><div class="track"><span style="width:11.50%"></span></div></li><li><div><span>Montrouge</span><strong>13,6 %</strong></div><div class="track"><span style="width:13.60%"></span></div></li><li><div><span>Vanves</span><strong>13,7 %</strong></div><div class="track"><span style="width:13.70%"></span></div></li><li><div><span>Montreuil</span><strong>14,2 %</strong></div><div class="track"><span style="width:14.20%"></span></div></li><li><div><span>Fontenay-sous-Bois</span><strong>15,4 %</strong></div><div class="track"><span style="width:15.40%"></span></div></li><li><div><span>Le Kremlin-Bicêtre</span><strong>16,1 %</strong></div><div class="track"><span style="width:16.10%"></span></div></li></ul>
+<div class="scroll"><table><thead><tr><th scope="col">Commune</th><th scope="col">Stations</th><th scope="col">Vélos</th><th scope="col">Capacité</th><th scope="col">Remplissage (%)</th></tr></thead><tbody><tr><td>Garches</td><td>5</td><td>5</td><td>95</td><td>5,3</td></tr><tr><td>Bagnolet</td><td>8</td><td>14</td><td>249</td><td>5,6</td></tr><tr><td>Villejuif</td><td>11</td><td>17</td><td>269</td><td>6,3</td></tr><tr><td>Châtillon</td><td>6</td><td>12</td><td>177</td><td>6,8</td></tr><tr><td>Bagneux</td><td>5</td><td>15</td><td>131</td><td>11,5</td></tr><tr><td>Montrouge</td><td>13</td><td>48</td><td>354</td><td>13,6</td></tr><tr><td>Vanves</td><td>7</td><td>32</td><td>234</td><td>13,7</td></tr><tr><td>Montreuil</td><td>23</td><td>107</td><td>754</td><td>14,2</td></tr><tr><td>Fontenay-sous-Bois</td><td>12</td><td>56</td><td>363</td><td>15,4</td></tr><tr><td>Le Kremlin-Bicêtre</td><td>5</td><td>24</td><td>149</td><td>16,1</td></tr></tbody></table></div>
+<details><summary>Voir la requête SQL</summary><pre><code>SELECT nom_arrondissement_communes AS commune,
+       COUNT(*)                    AS nb_stations,
+       SUM(numbikesavailable)      AS velos,
+       SUM(capacity)               AS capacite,
+       ROUND(100.0 * SUM(numbikesavailable) / SUM(capacity), 1) AS taux_remplissage_pct
+FROM velib_stations
+WHERE is_installed = 1 AND capacity &gt; 0
+GROUP BY nom_arrondissement_communes
+HAVING COUNT(*) &gt;= 5
+ORDER BY taux_remplissage_pct ASC
+LIMIT 10;</code></pre></details></section></div>
+<section class="panel"><div class="eyebrow">Requête SQL 03 · Croisement des données</div><h2>Vélib&#x27; x météo (station météo la plus proche de chaque station Vélib&#x27;)</h2>
+<p>Les stations Vélib’ sont associées à la station météo d’Île-de-France la plus proche disposant d’une température. Les 10 groupes les plus représentés sont affichés.</p>
+<ul class="bars"><li><div><span>LARIBOISIERE</span><strong>29,1 %</strong></div><div class="track"><span style="width:29.10%"></span></div></li><li><div><span>LUXEMBOURG</span><strong>48,8 %</strong></div><div class="track"><span style="width:48.80%"></span></div></li><li><div><span>TOUR EIFFEL</span><strong>46,9 %</strong></div><div class="track"><span style="width:46.90%"></span></div></li><li><div><span>PARIS-MONTSOURIS</span><strong>30,6 %</strong></div><div class="track"><span style="width:30.60%"></span></div></li><li><div><span>ST-MAUR</span><strong>41,9 %</strong></div><div class="track"><span style="width:41.90%"></span></div></li><li><div><span>LONGCHAMP</span><strong>46,7 %</strong></div><div class="track"><span style="width:46.70%"></span></div></li><li><div><span>SURESNES</span><strong>45,2 %</strong></div><div class="track"><span style="width:45.20%"></span></div></li><li><div><span>LE BOURGET</span><strong>40,4 %</strong></div><div class="track"><span style="width:40.40%"></span></div></li><li><div><span>NEUILLY-SUR-M.</span><strong>31,4 %</strong></div><div class="track"><span style="width:31.40%"></span></div></li><li><div><span>VILLACOUBLAY</span><strong>14,3 %</strong></div><div class="track"><span style="width:14.30%"></span></div></li></ul>
+<div class="scroll"><table><thead><tr><th scope="col">Station météo</th><th scope="col">Température (°C)</th><th scope="col">Pluie 1 h (mm)</th><th scope="col">Vent (m/s)</th><th scope="col">Stations Vélib’</th><th scope="col">Remplissage (%)</th></tr></thead><tbody><tr><td>LARIBOISIERE</td><td>12,6</td><td>0,0</td><td>—</td><td>516</td><td>29,1</td></tr><tr><td>LUXEMBOURG</td><td>14,1</td><td>0,0</td><td>—</td><td>285</td><td>48,8</td></tr><tr><td>TOUR EIFFEL</td><td>10,1</td><td>—</td><td>0,9</td><td>223</td><td>46,9</td></tr><tr><td>PARIS-MONTSOURIS</td><td>13,2</td><td>0,0</td><td>1,2</td><td>216</td><td>30,6</td></tr><tr><td>ST-MAUR</td><td>11,6</td><td>0,0</td><td>—</td><td>77</td><td>41,9</td></tr><tr><td>LONGCHAMP</td><td>14,2</td><td>0,0</td><td>0,7</td><td>74</td><td>46,7</td></tr><tr><td>SURESNES</td><td>14,2</td><td>0,0</td><td>—</td><td>73</td><td>45,2</td></tr><tr><td>LE BOURGET</td><td>12,9</td><td>0,0</td><td>0,5</td><td>13</td><td>40,4</td></tr><tr><td>NEUILLY-SUR-M.</td><td>10,7</td><td>0,0</td><td>—</td><td>12</td><td>31,4</td></tr><tr><td>VILLACOUBLAY</td><td>12,1</td><td>0,0</td><td>2,4</td><td>10</td><td>14,3</td></tr></tbody></table></div>
+<div class="note">Association géographique approximative, sans rapprochement temporel. Les dates affichées ci-dessus couvrent l’ensemble de chaque table, pas nécessairement les observations associées. Cet instantané ne démontre pas une influence causale de la météo. « — » signifie donnée manquante.</div>
+<details><summary>Voir la requête SQL</summary><pre><code>WITH meteo_idf AS (
+    SELECT id_station, nom_usuel, lat, lon, t, rr1, ff
+    FROM meteo_observations
+    WHERE substr(id_station, 1, 2) IN (&#x27;75&#x27;, &#x27;77&#x27;, &#x27;78&#x27;, &#x27;91&#x27;, &#x27;92&#x27;, &#x27;93&#x27;, &#x27;94&#x27;, &#x27;95&#x27;)
+      AND t IS NOT NULL
+),
+paires AS (
+    SELECT v.stationcode, v.numbikesavailable, v.capacity,
+           m.id_station, m.nom_usuel, m.t, m.rr1, m.ff,
+           (v.latitude - m.lat) * (v.latitude - m.lat)
+         + ((v.longitude - m.lon) * 0.658) * ((v.longitude - m.lon) * 0.658) AS d2
+    FROM velib_stations v
+    JOIN meteo_idf m
+    WHERE v.is_installed = 1 AND v.capacity &gt; 0
+),
+plus_proche AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY stationcode ORDER BY d2) AS rang
+    FROM paires
+)
+SELECT nom_usuel AS station_meteo,
+       t         AS temp_c,
+       rr1       AS pluie_1h_mm,
+       ff        AS vent_ms,
+       COUNT(*)  AS nb_stations_velib,
+       ROUND(100.0 * SUM(numbikesavailable) / SUM(capacity), 1) AS taux_remplissage_pct
+FROM plus_proche
+WHERE rang = 1
+GROUP BY id_station
+ORDER BY nb_stations_velib DESC
+LIMIT 10;</code></pre></details></section>
+<section class="panel"><div class="eyebrow">Bonus SQL · Exploration guidée</div><h2>Posez une question sur une commune</h2>
+<p>Choisissez une question et une commune pour découvrir le résultat et la requête SQL correspondante.</p>
+<form id="guided-form" class="guided-form">
+<label for="guided-question">Question<select id="guided-question"><option value="stations">Combien de stations au total ?</option><option value="vides">Combien de stations installées sont vides ?</option><option value="velos">Combien de vélos sont disponibles dans les stations installées ?</option></select></label>
+<label for="guided-commune">Commune<select id="guided-commune"><option value="0">Alfortville</option><option value="1">Arcueil</option><option value="2">Argenteuil</option><option value="3">Asnières-sur-Seine</option><option value="4">Aubervilliers</option><option value="5">Bagneux</option><option value="6">Bagnolet</option><option value="7">Bobigny</option><option value="8">Bois-Colombes</option><option value="9">Boulogne-Billancourt</option><option value="10">Bourg-la-Reine</option><option value="11">Cachan</option><option value="12">Champigny-sur-Marne</option><option value="13">Charenton-le-Pont</option><option value="14">Chaville</option><option value="15">Chevilly-Larue</option><option value="16">Choisy-le-Roi</option><option value="17">Châtillon</option><option value="18">Clamart</option><option value="19">Clichy</option><option value="20">Colombes</option><option value="21">Courbevoie</option><option value="22">Créteil</option><option value="23">Fontenay-aux-Roses</option><option value="24">Fontenay-sous-Bois</option><option value="25">Garches</option><option value="26">Gennevilliers</option><option value="27">Gentilly</option><option value="28">Issy-les-Moulineaux</option><option value="29">Ivry-sur-Seine</option><option value="30">Joinville-le-Pont</option><option value="31">L&#x27;Île-Saint-Denis</option><option value="32">La Courneuve</option><option value="33">La Garenne-Colombes</option><option value="34">Le Kremlin-Bicêtre</option><option value="35">Le Pré-Saint-Gervais</option><option value="36">Les Lilas</option><option value="37">Levallois-Perret</option><option value="38">Maisons-Alfort</option><option value="39">Malakoff</option><option value="40">Meudon</option><option value="41">Montreuil</option><option value="42">Montrouge</option><option value="43">Nanterre</option><option value="44">Neuilly-sur-Seine</option><option value="45">Nogent-sur-Marne</option><option value="46">Noisy-le-Sec</option><option value="47">Orly</option><option value="48">Pantin</option><option value="49">Paris</option><option value="50">Puteaux</option><option value="51">Romainville</option><option value="52">Rosny-sous-Bois</option><option value="53">Rueil-Malmaison</option><option value="54">Saint-Cloud</option><option value="55">Saint-Denis</option><option value="56">Saint-Mandé</option><option value="57">Saint-Maurice</option><option value="58">Saint-Ouen-sur-Seine</option><option value="59">Sceaux</option><option value="60">Suresnes</option><option value="61">Sèvres</option><option value="62">Thiais</option><option value="63">Vanves</option><option value="64">Ville-d&#x27;Avray</option><option value="65">Villejuif</option><option value="66">Villeneuve-la-Garenne</option><option value="67">Vincennes</option><option value="68">Vitry-sur-Seine</option></select></label>
+<button type="submit">Afficher le résultat</button>
+</form>
+
+<div id="guided-answer" class="answer" aria-live="polite" hidden>
+<p id="guided-context"></p><strong id="guided-value"></strong>
+<details><summary>Voir la requête SQL</summary><pre><code id="guided-sql"></code></pre></details>
+</div>
+<div class="note">Ces résultats ont été calculés par SQLite lors de la génération du fichier : ils ne se mettent pas à jour automatiquement. Les questions proposées sont prédéfinies ; pour écrire une requête libre, utilisez <code>python scripts/load_sql.py --no-load --sql "SELECT ..."</code> dans un terminal.</div></section>
+<footer>Généré depuis la base SQLite locale · <a href="velib_map.html">Voir la carte des stations</a></footer>
+</main>
+<script>
+const guidedData = {"communes": [{"commune": "Alfortville", "results": {"stations": 5, "vides": 0, "velos": 64}}, {"commune": "Arcueil", "results": {"stations": 4, "vides": 0, "velos": 30}}, {"commune": "Argenteuil", "results": {"stations": 7, "vides": 0, "velos": 64}}, {"commune": "Asni\u00e8res-sur-Seine", "results": {"stations": 13, "vides": 0, "velos": 101}}, {"commune": "Aubervilliers", "results": {"stations": 13, "vides": 1, "velos": 183}}, {"commune": "Bagneux", "results": {"stations": 5, "vides": 1, "velos": 15}}, {"commune": "Bagnolet", "results": {"stations": 8, "vides": 1, "velos": 14}}, {"commune": "Bobigny", "results": {"stations": 6, "vides": 1, "velos": 63}}, {"commune": "Bois-Colombes", "results": {"stations": 2, "vides": 0, "velos": 30}}, {"commune": "Boulogne-Billancourt", "results": {"stations": 30, "vides": 0, "velos": 496}}, {"commune": "Bourg-la-Reine", "results": {"stations": 4, "vides": 1, "velos": 55}}, {"commune": "Cachan", "results": {"stations": 4, "vides": 1, "velos": 43}}, {"commune": "Champigny-sur-Marne", "results": {"stations": 5, "vides": 0, "velos": 80}}, {"commune": "Charenton-le-Pont", "results": {"stations": 5, "vides": 0, "velos": 80}}, {"commune": "Chaville", "results": {"stations": 3, "vides": 0, "velos": 18}}, {"commune": "Chevilly-Larue", "results": {"stations": 3, "vides": 0, "velos": 10}}, {"commune": "Choisy-le-Roi", "results": {"stations": 3, "vides": 0, "velos": 46}}, {"commune": "Ch\u00e2tillon", "results": {"stations": 6, "vides": 2, "velos": 12}}, {"commune": "Clamart", "results": {"stations": 3, "vides": 1, "velos": 10}}, {"commune": "Clichy", "results": {"stations": 13, "vides": 0, "velos": 177}}, {"commune": "Colombes", "results": {"stations": 6, "vides": 1, "velos": 64}}, {"commune": "Courbevoie", "results": {"stations": 7, "vides": 0, "velos": 72}}, {"commune": "Cr\u00e9teil", "results": {"stations": 17, "vides": 1, "velos": 253}}, {"commune": "Fontenay-aux-Roses", "results": {"stations": 4, "vides": 1, "velos": 7}}, {"commune": "Fontenay-sous-Bois", "results": {"stations": 12, "vides": 2, "velos": 56}}, {"commune": "Garches", "results": {"stations": 5, "vides": 2, "velos": 5}}, {"commune": "Gennevilliers", "results": {"stations": 6, "vides": 0, "velos": 89}}, {"commune": "Gentilly", "results": {"stations": 4, "vides": 1, "velos": 49}}, {"commune": "Issy-les-Moulineaux", "results": {"stations": 22, "vides": 1, "velos": 340}}, {"commune": "Ivry-sur-Seine", "results": {"stations": 18, "vides": 1, "velos": 205}}, {"commune": "Joinville-le-Pont", "results": {"stations": 2, "vides": 0, "velos": 50}}, {"commune": "L'\u00cele-Saint-Denis", "results": {"stations": 1, "vides": 0, "velos": 5}}, {"commune": "La Courneuve", "results": {"stations": 3, "vides": 0, "velos": 70}}, {"commune": "La Garenne-Colombes", "results": {"stations": 7, "vides": 0, "velos": 65}}, {"commune": "Le Kremlin-Bic\u00eatre", "results": {"stations": 5, "vides": 1, "velos": 24}}, {"commune": "Le Pr\u00e9-Saint-Gervais", "results": {"stations": 2, "vides": 0, "velos": 17}}, {"commune": "Les Lilas", "results": {"stations": 4, "vides": 1, "velos": 6}}, {"commune": "Levallois-Perret", "results": {"stations": 11, "vides": 0, "velos": 243}}, {"commune": "Maisons-Alfort", "results": {"stations": 7, "vides": 0, "velos": 118}}, {"commune": "Malakoff", "results": {"stations": 8, "vides": 1, "velos": 53}}, {"commune": "Meudon", "results": {"stations": 5, "vides": 1, "velos": 50}}, {"commune": "Montreuil", "results": {"stations": 23, "vides": 5, "velos": 107}}, {"commune": "Montrouge", "results": {"stations": 13, "vides": 2, "velos": 48}}, {"commune": "Nanterre", "results": {"stations": 8, "vides": 0, "velos": 120}}, {"commune": "Neuilly-sur-Seine", "results": {"stations": 13, "vides": 0, "velos": 242}}, {"commune": "Nogent-sur-Marne", "results": {"stations": 4, "vides": 1, "velos": 42}}, {"commune": "Noisy-le-Sec", "results": {"stations": 2, "vides": 0, "velos": 30}}, {"commune": "Orly", "results": {"stations": 3, "vides": 0, "velos": 10}}, {"commune": "Pantin", "results": {"stations": 21, "vides": 0, "velos": 191}}, {"commune": "Paris", "results": {"stations": 997, "vides": 96, "velos": 13458}}, {"commune": "Puteaux", "results": {"stations": 3, "vides": 0, "velos": 35}}, {"commune": "Romainville", "results": {"stations": 6, "vides": 1, "velos": 39}}, {"commune": "Rosny-sous-Bois", "results": {"stations": 4, "vides": 0, "velos": 53}}, {"commune": "Rueil-Malmaison", "results": {"stations": 10, "vides": 4, "velos": 64}}, {"commune": "Saint-Cloud", "results": {"stations": 3, "vides": 1, "velos": 8}}, {"commune": "Saint-Denis", "results": {"stations": 19, "vides": 1, "velos": 324}}, {"commune": "Saint-Mand\u00e9", "results": {"stations": 6, "vides": 0, "velos": 64}}, {"commune": "Saint-Maurice", "results": {"stations": 3, "vides": 1, "velos": 48}}, {"commune": "Saint-Ouen-sur-Seine", "results": {"stations": 11, "vides": 0, "velos": 151}}, {"commune": "Sceaux", "results": {"stations": 4, "vides": 0, "velos": 21}}, {"commune": "Suresnes", "results": {"stations": 10, "vides": 1, "velos": 75}}, {"commune": "S\u00e8vres", "results": {"stations": 6, "vides": 0, "velos": 46}}, {"commune": "Thiais", "results": {"stations": 3, "vides": 0, "velos": 24}}, {"commune": "Vanves", "results": {"stations": 7, "vides": 3, "velos": 32}}, {"commune": "Ville-d'Avray", "results": {"stations": 2, "vides": 0, "velos": 19}}, {"commune": "Villejuif", "results": {"stations": 11, "vides": 4, "velos": 17}}, {"commune": "Villeneuve-la-Garenne", "results": {"stations": 3, "vides": 0, "velos": 64}}, {"commune": "Vincennes", "results": {"stations": 10, "vides": 1, "velos": 150}}, {"commune": "Vitry-sur-Seine", "results": {"stations": 17, "vides": 0, "velos": 253}}], "questions": {"stations": {"label": "Combien de stations au total ?", "unit": "stations", "sql": "SELECT COUNT(*) FROM velib_stations WHERE nom_arrondissement_communes = ?"}, "vides": {"label": "Combien de stations install\u00e9es sont vides ?", "unit": "stations vides", "sql": "SELECT COUNT(*) FROM velib_stations WHERE nom_arrondissement_communes = ? AND is_installed = 1 AND numbikesavailable = 0"}, "velos": {"label": "Combien de v\u00e9los sont disponibles dans les stations install\u00e9es ?", "unit": "v\u00e9los disponibles", "sql": "SELECT SUM(numbikesavailable) FROM velib_stations WHERE nom_arrondissement_communes = ? AND is_installed = 1"}}};
+document.getElementById("guided-form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  const commune = guidedData.communes[Number(document.getElementById("guided-commune").value)];
+  const key = document.getElementById("guided-question").value;
+  const question = guidedData.questions[key];
+  if (!commune || !question) return;
+  const value = commune.results[key];
+  document.getElementById("guided-context").textContent = question.label + " · " + commune.commune;
+  document.getElementById("guided-value").textContent = value === null
+    ? "Donnée non disponible" : new Intl.NumberFormat("fr-FR").format(value) + " " + question.unit;
+  document.getElementById("guided-sql").textContent =
+    question.sql.replace("?", "'" + commune.commune.replace(/'/g, "''") + "'") + ";";
+  document.getElementById("guided-answer").hidden = false;
+});
+</script></body></html>
